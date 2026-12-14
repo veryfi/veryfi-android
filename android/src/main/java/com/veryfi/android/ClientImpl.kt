@@ -249,7 +249,7 @@ open class ClientImpl(private val clientData: ClientData) : Client {
                 Constants.APPLICATION_JSON.value
             )
             setRequestProperty(Constants.CLIENT_ID.value, clientData.clientId)
-            setRequestProperty(Constants.AUTHORIZATION.value, getApiKey())
+            setRequestProperty(Constants.AUTHORIZATION.value, clientData.authorizationHeader())
             setRequestProperty(
                 Constants.X_VERYFI_REQUEST_TIMESTAMP.value,
                 timeStamp.toString()
@@ -283,13 +283,6 @@ open class ClientImpl(private val clientData: ClientData) : Client {
             doFinal(payloadBytes)
         }
         return Base64.encodeToString(macBytes, Base64.DEFAULT)
-    }
-
-    /**
-     * Generate the api key to call the API.
-     */
-    private fun getApiKey(): String {
-        return "apikey ${clientData.username}:${clientData.apiKey}"
     }
 
     /**

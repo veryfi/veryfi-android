@@ -259,6 +259,19 @@ class ClientTest {
         })
     }
 
+    @Test
+    fun createClientWithClientScopedKeyTest() {
+        Assert.assertNotNull(VeryfiClientFactory.createClient(clientId, clientSecret, "vrfk_abc123"))
+        Assert.assertNotNull(VeryfiClientFactory.createClient(clientId, clientSecret, null, "vrfk_abc123"))
+    }
+
+    @Test
+    fun createClientWithLegacyKeyWithoutUsernameTest() {
+        Assert.assertThrows(IllegalArgumentException::class.java) {
+            VeryfiClientFactory.createClient(clientId, clientSecret, apiKey)
+        }
+    }
+
     private fun getFileAsBufferedReader(fileName: String): BufferedReader? {
         this::class.java.classLoader?.let {
             val classLoader: ClassLoader = it

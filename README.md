@@ -15,7 +15,7 @@ package manager for Java.
 Add in your project build.gradle file the veryfi android SDK dependency:
 ```ruby
 dependencies {
-    implementation 'com.veryfi:veryfi-android:1.0.8'
+    implementation 'com.veryfi:veryfi-android:1.1.0'
 }
 ```
 
@@ -26,6 +26,22 @@ If you don't have an account with Veryfi, please go ahead and register here: [ht
 
 ### Android API Client Library
 The **veryfi** library can be used to communicate with Veryfi API. All available functionality is described here https://veryfi.github.io/veryfi-android/android/com.veryfi.android/-client/index.html
+
+### Authentication
+
+The SDK supports two credential formats, auto-detected from the value you pass as `apiKey`. Both still send your client ID and sign each request with your client secret.
+
+- **Client-scoped keys (recommended)** start with `vrfk_` and are sent as `Authorization: Bearer <key>`. They are not tied to a user, so no username is needed:
+
+```kotlin
+val client = VeryfiClientFactory.createClient(
+    "your_client_id",
+    "your_client_secret",
+    "vrfk_your_client_scoped_key" // username not required
+)
+```
+
+- **Standard (legacy) keys** are sent as `Authorization: apikey <username>:<key>` and require both `username` and `apiKey`, as in the examples below. Creating a client with a legacy key and no username throws `IllegalArgumentException`.
 
 Below is the sample kotlin script using **veryfi** to OCR and extract data from a document:
 
