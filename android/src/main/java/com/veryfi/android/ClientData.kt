@@ -28,6 +28,9 @@ data class ClientData(
         require(isClientScopedApiKey(apiKey) || !username.isNullOrEmpty()) {
             "username is required for legacy API keys (keys that don't start with $CLIENT_SCOPED_API_KEY_PREFIX)"
         }
+        require(!isClientScopedApiKey(apiKey) || apiVersion == CLIENT_SCOPED_API_KEY_API_VERSION) {
+            "Client-scoped ($CLIENT_SCOPED_API_KEY_PREFIX) API keys only work with API v$CLIENT_SCOPED_API_KEY_API_VERSION"
+        }
     }
 
     /**
@@ -42,6 +45,11 @@ data class ClientData(
          * Prefix of client-scoped API keys.
          */
         const val CLIENT_SCOPED_API_KEY_PREFIX = "vrfk_"
+
+        /**
+         * The only API version that accepts client-scoped API keys.
+         */
+        const val CLIENT_SCOPED_API_KEY_API_VERSION = 8
 
         /**
          * @return true when [apiKey] is a client-scoped key, which authenticates with a Bearer token and no username.
