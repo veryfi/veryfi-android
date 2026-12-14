@@ -13,7 +13,8 @@ object VeryfiClientFactory {
      * @param apiKey the [String] provided by Veryfi: a client-scoped key (`vrfk_...`, recommended) or a legacy API key.
      * @param apiVersion [Int] api version to use by default 8.
      * @return the new instance.
-     * @throws IllegalArgumentException if [apiKey] is a legacy key and [username] is null or empty.
+     * @throws IllegalArgumentException if [apiKey] is a legacy key and [username] is null or empty,
+     * or if [apiKey] is a client-scoped key and [apiVersion] is not 8.
      */
     fun createClient(
         clientId: String,
@@ -33,7 +34,7 @@ object VeryfiClientFactory {
      * @param apiKey the client-scoped API key [String] provided by Veryfi, starting with `vrfk_`.
      * @param apiVersion [Int] api version to use by default 8.
      * @return the new instance.
-     * @throws IllegalArgumentException if [apiKey] is not a client-scoped key.
+     * @throws IllegalArgumentException if [apiKey] is not a client-scoped key, or [apiVersion] is not 8.
      */
     fun createClient(
         clientId: String,

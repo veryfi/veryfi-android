@@ -8,8 +8,8 @@ import org.junit.Test
 
 class ClientDataTest {
 
-    private fun clientData(username: String?, apiKey: String) =
-        ClientData("clientId", "clientSecret", username, apiKey, 8)
+    private fun clientData(username: String?, apiKey: String, apiVersion: Int = 8) =
+        ClientData("clientId", "clientSecret", username, apiKey, apiVersion)
 
     @Test
     fun clientScopedKeyUsesBearerHeader() {
@@ -43,5 +43,23 @@ class ClientDataTest {
         assertThrows(IllegalArgumentException::class.java) { clientData(null, "apiKey") }
         assertThrows(IllegalArgumentException::class.java) { clientData("", "apiKey") }
         assertThrows(IllegalArgumentException::class.java) { clientData(null, "xvrfk_abc123") }
+    }
+
+    @Test
+    fun clientScopedKeyRejectsApiVersionOtherThan8() {
+        val error = assertThrows(IllegalArgumentException::class.java) { clientData(null, "vrfk_abc123", 7) }
+        assertEquals("Client-scoped (vrfk_) API keys only work with API v8", error.message)
+    }
+
+    @Test
+    fun clientScopedKeyWorksWithApiVersion8() {
+        assertEquals("Bearer vrfk_abc123", clientData(null, "vrfk_abc123", 8).authorizationHeader())
+    }
+
+    @Test
+    fun legacyKeyStillWorksWithApiVersion7() {
+        val data = clientData("username", "apiKey", 7)
+        assertEquals(7, data.apiVersion)
+        assertEquals("apikey username:apiKey", data.authorizationHeader())
     }
 }
