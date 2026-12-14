@@ -41,6 +41,8 @@ val client = VeryfiClientFactory.createClient(
 )
 ```
 
+Client-scoped keys only work with API v8 (the default `apiVersion`); passing any other `apiVersion` with a `vrfk_` key throws `IllegalArgumentException`.
+
 - **Standard (legacy) keys** are sent as `Authorization: apikey <username>:<key>` and require both `username` and `apiKey`, as in the examples below. Creating a client with a legacy key and no username throws `IllegalArgumentException`.
 
 Below is the sample kotlin script using **veryfi** to OCR and extract data from a document:
