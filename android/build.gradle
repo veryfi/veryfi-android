@@ -4,16 +4,32 @@ plugins {
     id 'org.jetbrains.dokka'
     id 'kover'
     id 'maven-publish'
+    id 'signing'
 }
 
 group = 'com.veryfi'
 version = '1.1.0'
+
+// Maven Central requires a sources jar and a javadoc jar next to the AAR.
+task sourcesJar(type: Jar) {
+    archiveClassifier = 'sources'
+    from android.sourceSets.main.java.srcDirs
+}
+
+task javadocJar(type: Jar) {
+    archiveClassifier = 'javadoc'
+    from tasks.named('dokkaJavadoc')
+}
+
+def stagingDir = layout.buildDirectory.dir('staging-deploy')
 
 afterEvaluate{
     publishing {
         publications {
             release(MavenPublication) {
                 from components.release
+                artifact sourcesJar
+                artifact javadocJar
                 groupId = 'com.veryfi'
                 artifactId = 'veryfi-android'
                 version = '1.1.0'
@@ -52,19 +68,30 @@ afterEvaluate{
                 }
             }
         }
+        // Publish to a local folder, which centralBundle zips for Maven Central.
         repositories {
             maven {
-                name = "OSSRH"
-                def releasesRepoUrl = 'https://s01.oss.sonatype.org/content/repositories/releases'
-                def snapshotsRepoUrl = 'https://s01.oss.sonatype.org/content/repositories/snapshots'
-                url = version.endsWith('SNAPSHOT') ? snapshotsRepoUrl : releasesRepoUrl
-                credentials {
-                    username = System.getenv("MAVEN_USERNAME")
-                    password = System.getenv("MAVEN_PASSWORD")
-                }
+                name = 'staging'
+                url = stagingDir
             }
         }
     }
+
+    signing {
+        // Only a real publish needs the key, so publishToMavenLocal works without it.
+        required { gradle.taskGraph.hasTask("${project.path}:publish") }
+        useInMemoryPgpKeys(System.getenv('SIGNING_GPG_SECRET_KEY'), System.getenv('SIGNING_GPG_PASSPHRASE'))
+        sign publishing.publications.release
+    }
+}
+
+// The file .github/scripts/upload-to-maven-central.sh uploads.
+task centralBundle(type: Zip) {
+    dependsOn 'publish'
+    from stagingDir
+    exclude '**/maven-metadata.xml*'
+    destinationDirectory = layout.buildDirectory.dir('central-bundle')
+    archiveFileName = 'central-bundle.zip'
 }
 
 android {
