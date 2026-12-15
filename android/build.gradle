@@ -5,7 +5,6 @@ plugins {
     id 'kover'
     id 'maven-publish'
     id 'signing'
-    id 'org.jreleaser' version '1.19.0'
 }
 
 group = 'com.veryfi'
@@ -69,7 +68,7 @@ afterEvaluate{
                 }
             }
         }
-        // Publish to a local folder; jreleaserDeploy uploads it to Maven Central.
+        // Publish to a local folder, which centralBundle zips for Maven Central.
         repositories {
             maven {
                 name = 'staging'
@@ -81,55 +80,18 @@ afterEvaluate{
     signing {
         // Only a real publish needs the key, so publishToMavenLocal works without it.
         required { gradle.taskGraph.hasTask("${project.path}:publish") }
-        useInMemoryPgpKeys(System.getenv('JRELEASER_GPG_SECRET_KEY'), System.getenv('JRELEASER_GPG_PASSPHRASE'))
+        useInMemoryPgpKeys(System.getenv('SIGNING_GPG_SECRET_KEY'), System.getenv('SIGNING_GPG_PASSPHRASE'))
         sign publishing.publications.release
     }
 }
 
-jreleaser {
-    // This module is a subfolder of the git repository.
-    gitRootSearch = true
-    project {
-        name = 'veryfi-android'
-        description = 'Android kotlin module for communicating with the Veryfi OCR API'
-        copyright = 'Veryfi'
-        java {
-            groupId = 'com.veryfi'
-            artifactId = 'veryfi-android'
-        }
-    }
-    release {
-        github {
-            enabled = true
-            skipRelease = true
-            skipTag = true
-        }
-    }
-    deploy {
-        maven {
-            mavenCentral {
-                sonatype {
-                    active = 'ALWAYS'
-                    url = 'https://central.sonatype.com/api/v1/publisher'
-                    stagingRepository(stagingDir.get().toString())
-                    authorization = 'BASIC'
-                    sign = false // already signed by the signing plugin
-                    sourceJar = true
-                    javadocJar = true
-                    verifyPom = false // JReleaser's POM checker doesn't support AAR packaging
-                    artifactOverride {
-                        groupId = 'com.veryfi'
-                        artifactId = 'veryfi-android'
-                        jar = false // the main artifact is an AAR
-                    }
-                }
-            }
-        }
-    }
-}
-
-tasks.named('jreleaserDeploy') {
+// The file .github/scripts/upload-to-maven-central.sh uploads.
+task centralBundle(type: Zip) {
     dependsOn 'publish'
+    from stagingDir
+    exclude '**/maven-metadata.xml*'
+    destinationDirectory = layout.buildDirectory.dir('central-bundle')
+    archiveFileName = 'central-bundle.zip'
 }
 
 android {

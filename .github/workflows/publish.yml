@@ -16,11 +16,13 @@ jobs:
           distribution: 'temurin'
       - name: Validate Gradle wrapper
         uses: gradle/actions/wrapper-validation@v3
-      - name: Publish package
-        run: ./gradlew publish jreleaserDeploy
+      - name: Build signed bundle
+        run: ./gradlew centralBundle
         env:
-          JRELEASER_MAVENCENTRAL_SONATYPE_USERNAME: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
-          JRELEASER_MAVENCENTRAL_SONATYPE_TOKEN: ${{ secrets.MAVEN_CENTRAL_TOKEN }}
-          JRELEASER_GPG_SECRET_KEY: ${{ secrets.SIGNING_GPG_SECRET_KEY }}
-          JRELEASER_GPG_PASSPHRASE: ${{ secrets.SIGNING_GPG_PASSPHRASE }}
-          JRELEASER_GITHUB_TOKEN: EMPTY
+          SIGNING_GPG_SECRET_KEY: ${{ secrets.SIGNING_GPG_SECRET_KEY }}
+          SIGNING_GPG_PASSPHRASE: ${{ secrets.SIGNING_GPG_PASSPHRASE }}
+      - name: Upload to Maven Central
+        run: .github/scripts/upload-to-maven-central.sh android/build/central-bundle/central-bundle.zip "veryfi-android $GITHUB_REF_NAME"
+        env:
+          MAVEN_CENTRAL_USERNAME: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
+          MAVEN_CENTRAL_TOKEN: ${{ secrets.MAVEN_CENTRAL_TOKEN }}
