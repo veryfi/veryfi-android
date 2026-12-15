@@ -28,3 +28,22 @@ jobs:
 
       - name: Check test and generate badge
         run: cd metrics && python ./generate_badges.py && cd ..
+
+      - name: Publishing dry run
+        # Same command as publish.yml, with a throwaway signing key. Nothing is uploaded.
+        run: |
+          export GNUPGHOME="$(mktemp -d)"
+          gpg --batch --passphrase "$JRELEASER_GPG_PASSPHRASE" --quick-generate-key "Dry run <dry-run@example.invalid>" rsa4096 sign 1d
+          export JRELEASER_GPG_SECRET_KEY="$(gpg --batch --pinentry-mode loopback --passphrase "$JRELEASER_GPG_PASSPHRASE" --armor --export-secret-keys)"
+          ./gradlew publish jreleaserDeploy
+          cd android/build/staging-deploy/com/veryfi/veryfi-android/*/
+          ls -l
+          for suffix in .aar .pom .module -sources.jar -javadoc.jar; do
+            gpg --verify veryfi-android-*[0-9]"$suffix".asc
+          done
+        env:
+          JRELEASER_DRY_RUN: true
+          JRELEASER_MAVENCENTRAL_SONATYPE_USERNAME: dry-run
+          JRELEASER_MAVENCENTRAL_SONATYPE_TOKEN: dry-run
+          JRELEASER_GPG_PASSPHRASE: dry-run
+          JRELEASER_GITHUB_TOKEN: EMPTY

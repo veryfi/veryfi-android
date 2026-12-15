@@ -4,16 +4,33 @@ plugins {
     id 'org.jetbrains.dokka'
     id 'kover'
     id 'maven-publish'
+    id 'signing'
+    id 'org.jreleaser' version '1.19.0'
 }
 
 group = 'com.veryfi'
 version = '1.1.0'
+
+// Maven Central requires a sources jar and a javadoc jar next to the AAR.
+task sourcesJar(type: Jar) {
+    archiveClassifier = 'sources'
+    from android.sourceSets.main.java.srcDirs
+}
+
+task javadocJar(type: Jar) {
+    archiveClassifier = 'javadoc'
+    from tasks.named('dokkaJavadoc')
+}
+
+def stagingDir = layout.buildDirectory.dir('staging-deploy')
 
 afterEvaluate{
     publishing {
         publications {
             release(MavenPublication) {
                 from components.release
+                artifact sourcesJar
+                artifact javadocJar
                 groupId = 'com.veryfi'
                 artifactId = 'veryfi-android'
                 version = '1.1.0'
@@ -52,19 +69,67 @@ afterEvaluate{
                 }
             }
         }
+        // Publish to a local folder; jreleaserDeploy uploads it to Maven Central.
         repositories {
             maven {
-                name = "OSSRH"
-                def releasesRepoUrl = 'https://s01.oss.sonatype.org/content/repositories/releases'
-                def snapshotsRepoUrl = 'https://s01.oss.sonatype.org/content/repositories/snapshots'
-                url = version.endsWith('SNAPSHOT') ? snapshotsRepoUrl : releasesRepoUrl
-                credentials {
-                    username = System.getenv("MAVEN_USERNAME")
-                    password = System.getenv("MAVEN_PASSWORD")
+                name = 'staging'
+                url = stagingDir
+            }
+        }
+    }
+
+    signing {
+        // Only a real publish needs the key, so publishToMavenLocal works without it.
+        required { gradle.taskGraph.hasTask("${project.path}:publish") }
+        useInMemoryPgpKeys(System.getenv('JRELEASER_GPG_SECRET_KEY'), System.getenv('JRELEASER_GPG_PASSPHRASE'))
+        sign publishing.publications.release
+    }
+}
+
+jreleaser {
+    // This module is a subfolder of the git repository.
+    gitRootSearch = true
+    project {
+        name = 'veryfi-android'
+        description = 'Android kotlin module for communicating with the Veryfi OCR API'
+        copyright = 'Veryfi'
+        java {
+            groupId = 'com.veryfi'
+            artifactId = 'veryfi-android'
+        }
+    }
+    release {
+        github {
+            enabled = true
+            skipRelease = true
+            skipTag = true
+        }
+    }
+    deploy {
+        maven {
+            mavenCentral {
+                sonatype {
+                    active = 'ALWAYS'
+                    url = 'https://central.sonatype.com/api/v1/publisher'
+                    stagingRepository(stagingDir.get().toString())
+                    authorization = 'BASIC'
+                    sign = false // already signed by the signing plugin
+                    sourceJar = true
+                    javadocJar = true
+                    verifyPom = false // JReleaser's POM checker doesn't support AAR packaging
+                    artifactOverride {
+                        groupId = 'com.veryfi'
+                        artifactId = 'veryfi-android'
+                        jar = false // the main artifact is an AAR
+                    }
                 }
             }
         }
     }
+}
+
+tasks.named('jreleaserDeploy') {
+    dependsOn 'publish'
 }
 
 android {
